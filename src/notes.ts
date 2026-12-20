@@ -82,6 +82,28 @@ function connectorDate(value: unknown): string | null {
   return parsed.isValid() ? match[0] : null;
 }
 
+export function dailyNoteDateKeyForFile(
+  app: App,
+  settings: OxillCalendarSettings,
+  file: TFile
+): string | null {
+  const dailyFolder = normalizePath(settings.daily.folder).replace(/^\/+|\/+$/g, "");
+  const parentPath = (file.parent?.path ?? "").replace(/^\/+|\/+$/g, "");
+  if (parentPath === dailyFolder) {
+    const date = connectorDate(file.basename);
+    if (date) return date;
+  }
+
+  if (!settings.dailyNotesConnectorEnabled) return null;
+  const connectorFolderValue = settings.dailyNotesConnectorFolder.trim();
+  if (!connectorFolderValue) return null;
+  const connectorFolder = normalizePath(connectorFolderValue).replace(/^\/+|\/+$/g, "");
+  if (parentPath !== connectorFolder && !file.path.startsWith(`${connectorFolder}/`)) return null;
+  const property = settings.dailyNotesConnectorProperty.trim() || "date";
+  const frontmatter = app.metadataCache.getFileCache(file)?.frontmatter;
+  return connectorDate(frontmatter?.[property]) ?? connectorDate(file.basename);
+}
+
 export function getConnectedDailyNotes(
   app: App,
   settings: OxillCalendarSettings

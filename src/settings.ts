@@ -16,6 +16,7 @@ import { setInterfaceLanguage, t } from "./i18n";
 import { moment } from "./moment";
 import { noteFilenameFormat } from "./notes";
 import { FolderSuggest, MarkdownFileSuggest } from "./suggest";
+import { STATUS_CALLOUT_MARKDOWN } from "./status-callout";
 import {
   createPeriod,
   createSchedule,
@@ -793,6 +794,41 @@ export class OxillCalendarSettingTab extends PluginSettingTab {
         statusPreview.classList.toggle("has-outline", value);
         void this.plugin.saveSettings();
       }));
+    new Setting(statusesGroup)
+      .setName(t("Статусы в дневной заметке", "Statuses in daily notes"))
+      .setDesc(t(
+        "Показывать статусы как интерактивные задачи внутри специального callout.",
+        "Show statuses as interactive tasks inside a special callout."
+      ))
+      .addToggle((toggle) => toggle
+        .setValue(this.plugin.settings.statusesInDailyNotesEnabled)
+        .onChange((value) => {
+          this.plugin.settings.statusesInDailyNotesEnabled = value;
+          void this.plugin.saveSettings();
+        }));
+    const statusCalloutSetting = new Setting(statusesGroup)
+      .setName(t("Callout статусов", "Status callout"))
+      .setDesc(t(
+        "Добавьте эту конструкцию в шаблон дневной заметки. Без неё список задач не отображается.",
+        "Add this construction to the daily-note template. The task list is not shown without it."
+      ))
+      .addExtraButton((button) => button
+        .setIcon("copy")
+        .setTooltip(t("Копировать конструкцию", "Copy construction"))
+        .onClick(() => {
+          if (!navigator.clipboard) {
+            new Notice(t("Буфер обмена недоступен", "Clipboard is unavailable"));
+            return;
+          }
+          void navigator.clipboard.writeText(STATUS_CALLOUT_MARKDOWN).then(
+            () => new Notice(t("Конструкция callout скопирована", "Callout construction copied")),
+            () => new Notice(t("Не удалось скопировать конструкцию", "Could not copy the construction"))
+          );
+        }));
+    statusCalloutSetting.descEl.createEl("code", {
+      cls: "oxill-calendar-status-callout-code",
+      text: STATUS_CALLOUT_MARKDOWN
+    });
     if (this.plugin.settings.statuses.length === 0) {
       statusesGroup.createDiv({
         cls: "oxill-calendar-empty-state",

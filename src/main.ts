@@ -1,4 +1,4 @@
-import { Notice, Plugin, type WorkspaceLeaf } from "obsidian";
+import { Notice, Plugin, TFile, type WorkspaceLeaf } from "obsidian";
 
 import { openPeriodicNote } from "./notes";
 import { moment } from "./moment";
@@ -15,6 +15,7 @@ import {
 import { CALENDAR_VIEW_TYPE, CalendarView } from "./view";
 import { WorkTimerManager } from "./work-timer";
 import { WORK_PERIOD_VIEW_TYPE, WorkPeriodView } from "./work-period-view";
+import { StatusCalloutController } from "./status-callout";
 
 type LegacySettings = Omit<Partial<OxillCalendarSettings>, "schedules"> & {
   schedules?: LegacySchedule[];
@@ -135,6 +136,7 @@ export default class OxillCalendarPlugin extends Plugin {
   settings: OxillCalendarSettings = structuredClone(DEFAULT_SETTINGS);
   settingTab!: OxillCalendarSettingTab;
   workTimer!: WorkTimerManager;
+  statusCallouts!: StatusCalloutController;
 
   async onload(): Promise<void> {
     await this.loadSettings();
@@ -150,6 +152,17 @@ export default class OxillCalendarPlugin extends Plugin {
 
     this.workTimer = new WorkTimerManager(this);
     await this.workTimer.restorePaused();
+    this.statusCallouts = new StatusCalloutController(this);
+    this.register(() => this.statusCallouts.destroy());
+    this.registerMarkdownPostProcessor((element, context) => {
+      const source = this.app.vault.getAbstractFileByPath(context.sourcePath);
+      if (source instanceof TFile) this.statusCallouts.renderElement(element, source);
+    });
+    this.registerEvent(this.app.workspace.on("file-open", () => this.statusCallouts.scheduleRefresh()));
+    this.registerEvent(this.app.workspace.on("layout-change", () => this.statusCallouts.scheduleRefresh()));
+    this.registerEvent(this.app.workspace.on("active-leaf-change", () => this.statusCallouts.scheduleRefresh()));
+    this.registerEvent(this.app.workspace.on("editor-change", () => this.statusCallouts.scheduleRefresh()));
+    this.statusCallouts.scheduleRefresh();
 
     this.addRibbonIcon("calendar-days", t("Открыть Oxill Calendar", "Open Oxill Calendar"), () => {
       void this.activateView();
@@ -239,6 +252,7 @@ export default class OxillCalendarPlugin extends Plugin {
       showOnlyCurrentMonth: raw?.showOnlyCurrentMonth === true,
       scheduleDisplayMode: raw?.scheduleDisplayMode === "fill" ? "fill" : "outline",
       statusOutlineEnabled: raw?.statusOutlineEnabled !== false,
+      statusesInDailyNotesEnabled: raw?.statusesInDailyNotesEnabled === true,
       dailyWeekdayTemplatesEnabled: raw?.dailyWeekdayTemplatesEnabled === true,
       dailyWeekdayTemplates: raw?.dailyWeekdayTemplates && typeof raw.dailyWeekdayTemplates === "object"
         ? Object.fromEntries(Object.entries(raw.dailyWeekdayTemplates)
@@ -320,6 +334,7 @@ export default class OxillCalendarPlugin extends Plugin {
     this.app.workspace.getLeavesOfType(CALENDAR_VIEW_TYPE).forEach((leaf) => {
       if (leaf.view instanceof CalendarView) leaf.view.refresh();
     });
+    this.statusCallouts?.scheduleRefresh();
   }
 
   private getCalendarView(): CalendarView | null {

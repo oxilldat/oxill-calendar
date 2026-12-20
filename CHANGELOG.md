@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.11.0
+
+- Added an optional `oxill-statuses` callout that displays calendar statuses as interactive tasks in daily notes.
+- Added a settings toggle, callout instructions and a copy button for the template construction.
+- Status checkboxes update the calendar data without modifying the Markdown note.
+- Added status-callout rendering for Reading View and Live Preview.
+
 ## 1.10.5
 
 - Replaced the ISO week-year token with the Obsidian-style `YYYY-[W]WW` weekly filename format.

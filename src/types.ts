@@ -51,6 +51,7 @@ export interface OxillCalendarSettings {
   showOnlyCurrentMonth: boolean;
   scheduleDisplayMode: ScheduleDisplayMode;
   statusOutlineEnabled: boolean;
+  statusesInDailyNotesEnabled: boolean;
   dailyWeekdayTemplatesEnabled: boolean;
   dailyWeekdayTemplates: Record<string, string>;
   workTimerEnabled: boolean;
@@ -93,6 +94,7 @@ export const DEFAULT_SETTINGS: OxillCalendarSettings = {
   showOnlyCurrentMonth: false,
   scheduleDisplayMode: "outline",
   statusOutlineEnabled: true,
+  statusesInDailyNotesEnabled: false,
   dailyWeekdayTemplatesEnabled: false,
   dailyWeekdayTemplates: {},
   workTimerEnabled: false,

@@ -33,6 +33,7 @@ The plugin works locally inside your Obsidian vault. It contains no telemetry an
 - status assignment from the date context menu;
 - bulk status assignment across a date range with a configurable interval;
 - removal of status assignments from a date range or the entire calendar;
+- interactive status tasks inside an optional daily-note callout;
 - optional work-period timer with start, pause and stop controls;
 - a sidebar inbox for describing active and completed work periods;
 - searchable Markdown work report templates written to the daily note footer;
@@ -65,6 +66,14 @@ Add `oxilldat/oxill-calendar` to BRAT, install the plugin and enable it in Obsid
 5. Click a date to open its note or right-click it to assign statuses.
 
 To track work sessions, enable **Work periods** in the plugin settings and select a Markdown report template. The side panel supports two simultaneous timers and reports without a timer, with a separate template for untimed entries. Pauses are included in `{{duration}}`; use `{{workDuration}}` and `{{pauseDuration}}` to show work and pause time separately. Add a description during or after the session, then save the report to the corresponding daily note.
+
+To show calendar statuses as interactive tasks in daily notes, enable **Statuses in daily notes** and add this collapsed callout to the daily-note template:
+
+```markdown
+> [!oxill-statuses]- Statuses
+```
+
+The callout reads and updates calendar status assignments without modifying the Markdown file. Notes without the callout are not affected.
 
 A fresh installation contains no schedules, statuses or user data. Everything is created locally in the settings of the current vault.
 
