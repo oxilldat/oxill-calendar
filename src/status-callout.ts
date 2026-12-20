@@ -45,7 +45,7 @@ export class StatusCalloutController {
 
     let content = callout.querySelector<HTMLElement>(":scope > .callout-content");
     if (!content) content = callout.createDiv({ cls: "callout-content" });
-    const body = content.createDiv({ cls: "oxill-calendar-status-callout-body" });
+    const body = content.createEl("ul", { cls: "contains-task-list oxill-calendar-status-callout-body" });
     if (this.plugin.settings.statuses.length === 0) {
       body.createDiv({
         cls: "oxill-calendar-status-callout-empty",
@@ -56,14 +56,13 @@ export class StatusCalloutController {
 
     const selected = this.plugin.settings.dayStatuses[dateKey] ?? [];
     this.plugin.settings.statuses.forEach((status) => {
-      const row = body.createEl("label", { cls: "oxill-calendar-status-callout-task" });
+      const row = body.createEl("li", { cls: "task-list-item oxill-calendar-status-callout-task" });
       const checkbox = row.createEl("input", {
+        cls: "task-list-item-checkbox",
         attr: { type: "checkbox", "aria-label": status.name }
       });
       checkbox.checked = selected.includes(status.id);
       row.classList.toggle("is-complete", checkbox.checked);
-      const marker = row.createSpan({ cls: "oxill-calendar-status-callout-marker" });
-      marker.setCssProps({ "--oxill-status-color": status.color });
       row.createSpan({ cls: "oxill-calendar-status-callout-name", text: status.name });
       checkbox.addEventListener("click", (event) => event.stopPropagation());
       checkbox.addEventListener("change", () => {

@@ -327,48 +327,6 @@
   user-select: all;
 }
 
-.callout[data-callout="oxill-statuses"] {
-  --callout-color: 168, 199, 250;
-  --callout-icon: lucide-list-checks;
-}
-
-.oxill-calendar-status-callout-body {
-  display: grid;
-  gap: 7px;
-}
-
-.oxill-calendar-status-callout-task {
-  align-items: center;
-  cursor: pointer;
-  display: flex;
-  gap: 8px;
-  margin: 0;
-  min-height: 24px;
-}
-
-.oxill-calendar-status-callout-task input[type="checkbox"] {
-  flex: 0 0 auto;
-  margin: 0;
-}
-
-.oxill-calendar-status-callout-marker {
-  background: var(--oxill-status-color);
-  border-radius: 50%;
-  flex: 0 0 8px;
-  height: 8px;
-  width: 8px;
-}
-
-.oxill-calendar-status-callout-name {
-  color: var(--text-normal);
-  min-width: 0;
-}
-
-.oxill-calendar-status-callout-task.is-complete .oxill-calendar-status-callout-name {
-  color: var(--text-muted);
-  text-decoration: line-through;
-}
-
 .oxill-calendar-status-callout-empty {
   color: var(--text-muted);
   font-size: var(--font-ui-small);

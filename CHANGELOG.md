@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.1
+
+- Status callouts now inherit native Obsidian callout and task-list styling from the active theme.
+- Removed custom callout colors, icons, status dots and task spacing.
+
 ## 1.11.0
 
 - Added an optional `oxill-statuses` callout that displays calendar statuses as interactive tasks in daily notes.
