@@ -35,6 +35,7 @@ export interface WorkPeriod {
   startedAt: string;
   endedAt: string | null;
   runningSince: string | null;
+  checkpointAt?: string;
   elapsedMs: number;
   pausedMs: number;
   pausedSince: string | null;

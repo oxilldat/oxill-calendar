@@ -163,6 +163,7 @@ class ScheduleRangeModal extends Modal {
 }
 
 export class CalendarView extends ItemView {
+  private renderFrame: number | null = null;
   private displayedMonth = moment().startOf("month");
 
   constructor(leaf: WorkspaceLeaf, private readonly plugin: OxillCalendarPlugin) {
@@ -182,16 +183,21 @@ export class CalendarView extends ItemView {
   }
 
   async onOpen(): Promise<void> {
-    this.registerEvent(this.app.vault.on("create", () => this.render()));
-    this.registerEvent(this.app.vault.on("delete", () => this.render()));
-    this.registerEvent(this.app.vault.on("rename", () => this.render()));
-    this.registerEvent(this.app.workspace.on("file-open", () => this.render()));
-    this.registerInterval(window.setInterval(() => this.render(), 60_000));
+    this.registerEvent(this.app.workspace.on("file-open", () => this.refresh()));
+    this.registerInterval(window.setInterval(() => this.refresh(), 60_000));
+    this.register(() => {
+      if (this.renderFrame !== null) window.cancelAnimationFrame(this.renderFrame);
+      this.renderFrame = null;
+    });
     this.render();
   }
 
   refresh(): void {
-    this.render();
+    if (this.renderFrame !== null) return;
+    this.renderFrame = window.requestAnimationFrame(() => {
+      this.renderFrame = null;
+      this.render();
+    });
   }
 
   revealActiveNote(): void {

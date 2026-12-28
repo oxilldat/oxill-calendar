@@ -1,6 +1,6 @@
 import { Notice, Plugin, TFile, type WorkspaceLeaf } from "obsidian";
 
-import { openPeriodicNote } from "./notes";
+import { invalidateConnectedDailyNotes, openPeriodicNote } from "./notes";
 import { moment } from "./moment";
 import { setInterfaceLanguage, t } from "./i18n";
 import { OxillCalendarSettingTab } from "./settings";
@@ -116,6 +116,7 @@ function migrateWorkPeriod(value: unknown): WorkPeriod | null {
     startedAt: period.startedAt,
     endedAt: typeof period.endedAt === "string" ? period.endedAt : null,
     runningSince: typeof period.runningSince === "string" ? period.runningSince : null,
+    checkpointAt: typeof period.checkpointAt === "string" ? period.checkpointAt : undefined,
     elapsedMs: typeof period.elapsedMs === "number" && Number.isFinite(period.elapsedMs)
       ? Math.max(0, period.elapsedMs)
       : 0,
@@ -137,6 +138,7 @@ export default class OxillCalendarPlugin extends Plugin {
   settingTab!: OxillCalendarSettingTab;
   workTimer!: WorkTimerManager;
   statusCallouts!: StatusCalloutController;
+  private saveQueue: Promise<void> = Promise.resolve();
 
   async onload(): Promise<void> {
     await this.loadSettings();
@@ -163,6 +165,19 @@ export default class OxillCalendarPlugin extends Plugin {
     this.registerEvent(this.app.workspace.on("active-leaf-change", () => this.statusCallouts.scheduleRefresh()));
     this.registerEvent(this.app.workspace.on("editor-change", () => this.statusCallouts.scheduleRefresh()));
     this.statusCallouts.scheduleRefresh();
+    const invalidateNotes = () => {
+      invalidateConnectedDailyNotes(this.app);
+      this.app.workspace.getLeavesOfType(CALENDAR_VIEW_TYPE).forEach((leaf) => {
+        if (leaf.view instanceof CalendarView) leaf.view.refresh();
+      });
+      this.statusCallouts.scheduleRefresh();
+    };
+    this.registerEvent(this.app.vault.on("create", invalidateNotes));
+    this.registerEvent(this.app.vault.on("delete", invalidateNotes));
+    this.registerEvent(this.app.vault.on("rename", invalidateNotes));
+    this.registerEvent(this.app.metadataCache.on("changed", invalidateNotes));
+    this.registerEvent(this.app.metadataCache.on("resolved", invalidateNotes));
+    this.register(() => invalidateConnectedDailyNotes(this.app));
 
     this.addRibbonIcon("calendar-days", t("Открыть Oxill Calendar", "Open Oxill Calendar"), () => {
       void this.activateView();
@@ -326,11 +341,15 @@ export default class OxillCalendarPlugin extends Plugin {
         : {}
     };
     setInterfaceLanguage(this.settings.language);
-    await this.saveData(this.settings);
+    if (JSON.stringify(raw) !== JSON.stringify(this.settings)) await this.saveData(this.settings);
   }
 
-  async saveSettings(): Promise<void> {
-    await this.saveData(this.settings);
+  async saveSettings(refreshViews = true): Promise<void> {
+    const snapshot = structuredClone(this.settings);
+    const save = this.saveQueue.then(() => this.saveData(snapshot));
+    this.saveQueue = save.catch(() => {});
+    await save;
+    if (!refreshViews) return;
     this.app.workspace.getLeavesOfType(CALENDAR_VIEW_TYPE).forEach((leaf) => {
       if (leaf.view instanceof CalendarView) leaf.view.refresh();
     });
@@ -342,6 +361,10 @@ export default class OxillCalendarPlugin extends Plugin {
       if (leaf.view instanceof CalendarView) return leaf.view;
     }
     return null;
+  }
+
+  onunload(): void {
+    this.workTimer?.checkpoint(true);
   }
 
   refreshWorkPeriodViews(): void {

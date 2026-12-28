@@ -104,6 +104,12 @@ export function dailyNoteDateKeyForFile(
   return connectorDate(frontmatter?.[property]) ?? connectorDate(file.basename);
 }
 
+const connectedNoteIndexes = new WeakMap<App, { key: string; notes: Map<string, TFile[]> }>();
+
+export function invalidateConnectedDailyNotes(app: App): void {
+  connectedNoteIndexes.delete(app);
+}
+
 export function getConnectedDailyNotes(
   app: App,
   settings: OxillCalendarSettings
@@ -115,6 +121,9 @@ export function getConnectedDailyNotes(
   if (!folder) return result;
   const folderPrefix = `${folder}/`;
   const property = settings.dailyNotesConnectorProperty.trim() || "date";
+  const key = `${folder}\n${property}`;
+  const cached = connectedNoteIndexes.get(app);
+  if (cached?.key === key) return cached.notes;
 
   app.vault.getMarkdownFiles().forEach((file) => {
     if (!file.path.startsWith(folderPrefix)) return;
@@ -127,6 +136,7 @@ export function getConnectedDailyNotes(
   });
 
   result.forEach((files) => files.sort((a, b) => a.path.localeCompare(b.path)));
+  connectedNoteIndexes.set(app, { key, notes: result });
   return result;
 }
 

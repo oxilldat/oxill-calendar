@@ -36,7 +36,7 @@ export class WorkPeriodView extends ItemView {
     if (this.saveTimeout !== null) {
       window.clearTimeout(this.saveTimeout);
       this.saveTimeout = null;
-      void this.plugin.saveSettings();
+      void this.plugin.saveSettings(false);
     }
   }
 
@@ -184,7 +184,7 @@ export class WorkPeriodView extends ItemView {
     if (this.saveTimeout !== null) window.clearTimeout(this.saveTimeout);
     this.saveTimeout = window.setTimeout(() => {
       this.saveTimeout = null;
-      void this.plugin.saveSettings();
+      void this.plugin.saveSettings(false);
     }, 500);
   }
 

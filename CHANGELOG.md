@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.12.1
+
+- Excluded offline time from restored work timers and added periodic checkpoints.
+- Cached connected daily-note lookup and coalesced calendar refreshes.
+- Preserved status checkbox focus and removed virtual tasks on unload.
+- Serialized settings writes and avoided calendar redraws while editing work descriptions.
+
 ## 1.11.1
 
 - Status callouts now inherit native Obsidian callout and task-list styling from the active theme.

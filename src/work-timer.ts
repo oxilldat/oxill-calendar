@@ -62,19 +62,40 @@ function renderReport(template: string, period: WorkPeriod): string {
 
 export class WorkTimerManager {
   constructor(private readonly plugin: OxillCalendarPlugin) {
+    plugin.registerInterval(window.setInterval(() => this.checkpoint(), 15_000));
+  }
+
+  checkpoint(pause = false): void {
+    const now = Date.now();
+    let changed = false;
+    this.plugin.settings.activeWorkPeriods.forEach((period) => {
+      if (period.runningSince) {
+        period.elapsedMs = workPeriodDuration(period, now);
+        period.runningSince = pause ? null : moment(now).toISOString();
+        changed = true;
+      }
+      if (period.pausedSince) {
+        period.pausedMs = workPeriodPausedDuration(period, now);
+        period.pausedSince = moment(now).toISOString();
+        changed = true;
+      }
+      period.checkpointAt = moment(now).toISOString();
+    });
+    if (changed) void this.plugin.saveSettings(false).catch(console.error);
   }
 
   async restorePaused(): Promise<void> {
     let changed = false;
     this.plugin.settings.activeWorkPeriods.forEach((active) => {
-      if (!active.runningSince) return;
-      active.elapsedMs = workPeriodDuration(active);
+      if (active.runningSince && active.checkpointAt) {
+        active.elapsedMs = workPeriodDuration(active, moment(active.checkpointAt).valueOf());
+      }
       active.runningSince = null;
       active.pausedSince = moment().toISOString();
       changed = true;
     });
     if (!changed) return;
-    await this.plugin.saveSettings();
+    await this.plugin.saveSettings(false);
     this.refresh();
   }
 
